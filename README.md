@@ -71,5 +71,8 @@ bun test
 bunx tsc --noEmit
 ```
 
-Publishing is `npm publish` from this directory; the `files` field ships
-only `src/`, `gui/`, `package.json`, `README.md` and `LICENSE`.
+Publishing is handled by GitHub Actions. Add an npm automation token as the
+`NPM_TOKEN` repository secret, then push a `v*` tag, such as `v0.1.0`. The
+workflow runs the tests and typecheck before `npm publish --access public`.
+The `files` field ships only `src/`, `gui/`, `package.json`, `README.md` and
+`LICENSE`.
