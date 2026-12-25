@@ -108,17 +108,43 @@ export default plugin.defineWindow((ctx) => {
     };
   }
 
-  async function refresh() {
-    const res = await Server.RpcAsync("brave-usage", "status", {});
+  async function tryRpc(options?: { server?: string }): Promise<BraveStatus | null> {
+    const res = await Server.RpcAsync("brave-usage", "status", {}, options);
     if (res.ok && res.json && typeof res.json === "object") {
       const status = res.json as BraveStatus;
-      if (status.configured && !status.error) {
-        state.status = status;
-        state.fetchError = null;
-        state.fetchDetail = null;
-        state.loading = false;
-        changed.Fire();
-        return;
+      if (status.configured && !status.error) return status;
+    }
+    return null;
+  }
+
+  async function refresh() {
+    // Try the active server first, then every other connected server. The
+    // plugin's server half may only be installed on one of them (for
+    // example, the local service while the active session is on a remote
+    // agent), and the web client cannot call Brave directly due to CORS.
+    const targets: Array<{ server?: string }> = [{}];
+    try {
+      const Servers = ctx.GetService("Servers");
+      const list = Servers.List() as Array<{ key: string; current?: boolean }>;
+      for (const server of list) {
+        if (!targets.some((t) => t.server === server.key)) targets.push({ server: server.key });
+      }
+    } catch {
+      // Servers list unavailable: active server only.
+    }
+    for (const target of targets) {
+      try {
+        const status = await tryRpc(target);
+        if (status) {
+          state.status = status;
+          state.fetchError = null;
+          state.fetchDetail = null;
+          state.loading = false;
+          changed.Fire();
+          return;
+        }
+      } catch {
+        // Try the next server.
       }
     }
     if (directKey) {
