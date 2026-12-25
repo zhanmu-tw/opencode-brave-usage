@@ -36,8 +36,14 @@ export default plugin.defineWindow((ctx) => {
   // the remote agent for the web interface.
   async function tryRpc(options?: { server?: string }): Promise<BraveStatus | null> {
     const res = await Server.RpcAsync("brave-usage", "status", {}, options);
-    if (res.ok && res.json && typeof res.json === "object") return res.json as BraveStatus;
-    return null;
+    if (!res.ok || !res.json || typeof res.json !== "object") return null;
+    // RPC responses are wrapped as { output: <status> }. Unwrap that, and
+    // accept a bare status object too in case the host changes shape.
+    const payload = res.json as { output?: unknown };
+    const status = payload.output && typeof payload.output === "object"
+      ? payload.output as BraveStatus
+      : res.json as BraveStatus;
+    return status;
   }
 
   async function refresh() {
