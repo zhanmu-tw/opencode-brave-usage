@@ -29,6 +29,42 @@ export default plugin.defineWindow((ctx) => {
   const changed = ctx.CreateSignal();
   const state: BraveState = { loading: true, status: null, fetchError: null };
 
+  function formatLocalTime(value: string): string {
+    try {
+      const date = new Date(value);
+      const timestamp = date.getTime();
+      if (!Number.isFinite(timestamp)) return value;
+
+      try {
+        const I18n = ctx.GetService("I18n");
+        const formatted = I18n.Date(timestamp, "monthDayTimeZone");
+        if (formatted) return formatted;
+      } catch {
+        // Older hosts may not expose I18n.Date.
+      }
+
+      try {
+        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const formatted = new Intl.DateTimeFormat(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+          timeZone,
+          timeZoneName: "short",
+        }).format(date);
+        if (formatted) return formatted;
+      } catch {
+        // The Rune runtime may not provide browser Intl.
+      }
+    } catch {
+      // Keep the original timestamp if date parsing is unavailable.
+    }
+    return value;
+  }
+
   // The GUI only ever talks to an agent server through the RPC. The key
   // and the Brave call live in the server half, never in the client. The
   // server half must therefore be installed (with the key) on every server
@@ -107,7 +143,7 @@ export default plugin.defineWindow((ctx) => {
     at: "sidebar.section",
     render: (view) => {
       const version = changed.Version();
-      return view.Memo("brave-usage", `${state.loading}:${state.status?.month}:${state.status?.remaining}:${state.status?.requests}:${state.status?.dataRefreshedAt}:${state.fetchError}:${version}`, () => {
+      return view.Memo("brave-usage", `${state.loading}:${state.status?.month}:${state.status?.remaining}:${state.status?.requests}:${state.status?.dataRefreshedAt}:${state.status?.fetchedAt}:${state.fetchError}:${version}`, () => {
         if (state.loading && !state.status) {
           return ui.frame({ direction: "col", w: "full", px: 10, py: 8, gap: 4 }, [
             ui.text("Brave credits", { size: 12, weight: "semibold", color: "text-muted" }),
@@ -142,12 +178,12 @@ export default plugin.defineWindow((ctx) => {
           [
             ui.row({ w: "full", align: "center", gap: 6 }, [
               ui.text("Brave credits", { size: 12, weight: "semibold", color: "text-muted", grow: 1 }),
-              ui.badge({ text: s.month, variant: "surface" }),
+              ui.badge({ text: s.month, variant: "subtle" }),
             ]),
             ui.text(`${s.remaining} left`, { size: 18, weight: "semibold", color: "text-base", tabular: true }),
             ui.progressBar({ value: used, max: s.cap, tone }),
             ui.text(`${used} of ${s.cap} used · est $${s.estimatedCostUsd.toFixed(2)} of $${s.freeAllowanceUsd.toFixed(2)} free`, { size: 11, color: "text-faint" }),
-            ui.text(s.dataRefreshedAt ? `Updated ${s.dataRefreshedAt.slice(0, 16).replace("T", " ")} UTC` : `Checked ${s.fetchedAt.slice(0, 16).replace("T", " ")} UTC`, { size: 11, color: "text-faint" }),
+            ui.text(s.dataRefreshedAt ? `Updated ${formatLocalTime(s.dataRefreshedAt)}` : `Checked ${formatLocalTime(s.fetchedAt)}`, { size: 11, color: "text-faint" }),
           ],
         );
       });
