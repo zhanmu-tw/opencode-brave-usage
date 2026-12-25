@@ -56,10 +56,12 @@ Set `monthlyCap` to whatever request allowance you actually want tracked.
   (Brave's polling guidance).
 - **GUI half** (`gui/init.ts`): renders a transparent card in the sidebar,
   above the built-in session list. Polls every 5 minutes, or on demand via
-  the **Brave: refresh credits** command. If the window's active server is
-  not the one running the server half (for example, Desktop paired to a
-  remote agent server), it falls back to calling Brave's Admin API directly
-  with the key from the config entry.
+  the **Brave: refresh credits** command. It only ever talks to an agent
+  server through the RPC, never to Brave directly, so the server half (with
+  the key) must be installed on every server the widget should work on:
+  the local service for the desktop app, and the remote agent for the web
+  interface. It tries the active server first, then every other connected
+  server.
 
 ## Develop
 
