@@ -2,10 +2,11 @@ import { Plugin } from "@opencode/plugin";
 import { fileURLToPath } from "node:url";
 import { BraveUsage } from "./rpc.js";
 import {
-  CACHE_TTL_MS,
+  BraveApiError,
+  createUsageLoader,
   DEFAULT_FREE_ALLOWANCE_USD,
   DEFAULT_MONTHLY_CAP,
-  fetchMonthUsage,
+  friendlyBraveError,
   type MonthUsage,
 } from "./brave.js";
 import { readPluginOptionsFromDisk } from "./config.js";
@@ -36,9 +37,9 @@ export default Plugin.define({
     const fallbackCap = positiveNumber(options.monthlyCap, DEFAULT_MONTHLY_CAP);
     const fallbackAllowance = positiveNumber(options.freeAllowanceUsd, DEFAULT_FREE_ALLOWANCE_USD);
 
-    // Cache keyed by the resolved key so a key change never serves stale data
-    // for the old key. The key itself is never logged.
-    let cache: { key: string; at: number; usage: MonthUsage } | undefined;
+    // Coalesce concurrent RPCs and cache responses per resolved key. The key
+    // itself is never logged, and a key change never serves stale data.
+    const loadUsage = createUsageLoader();
 
     async function status() {
       // Resolve fresh on every call: env first, then re-read the global
@@ -59,6 +60,7 @@ export default Plugin.define({
         estimatedCostUsd: 0, freeAllowanceUsd,
         dataRefreshedAt: null as string | null,
         fetchedAt,
+        retryAfterMs: null as number | null,
         plans: [] as MonthUsage["plans"],
         error: null as string | null,
       };
@@ -66,18 +68,7 @@ export default Plugin.define({
         return { ...base, configured: false, error: "No Brave admin key set (BRAVE_ADMIN_KEY env, or plugin option adminKey)" };
       }
       try {
-        const cached = cache;
-        if (cached?.key === adminKey && Date.now() - cached.at < CACHE_TTL_MS) {
-          const u = cached.usage;
-          return {
-            ...base, configured: true, month: u.month, requests: u.requests, queries: u.queries,
-            inputTokens: u.inputTokens, outputTokens: u.outputTokens,
-            remaining: Math.max(0, cap - u.requests),
-            estimatedCostUsd: u.estimatedCostUsd, dataRefreshedAt: u.dataRefreshedAt, plans: u.plans,
-          };
-        }
-        const usage = await fetchMonthUsage(adminKey);
-        cache = { key: adminKey, at: Date.now(), usage };
+        const usage = await loadUsage(adminKey);
         return {
           ...base, configured: true, month: usage.month, requests: usage.requests, queries: usage.queries,
           inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
@@ -85,7 +76,13 @@ export default Plugin.define({
           estimatedCostUsd: usage.estimatedCostUsd, dataRefreshedAt: usage.dataRefreshedAt, plans: usage.plans,
         };
       } catch (err) {
-        return { ...base, configured: true, error: err instanceof Error ? err.message : String(err) };
+        const apiError = err instanceof BraveApiError ? err : null;
+        return {
+          ...base,
+          configured: true,
+          error: friendlyBraveError(err),
+          retryAfterMs: apiError?.retryable ? apiError.retryAfterMs : null,
+        };
       }
     }
 

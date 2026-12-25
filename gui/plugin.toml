@@ -1,6 +1,6 @@
 id = "brave-usage"
 name = "Brave usage"
-version = "0.1.3"
+version = "0.1.4"
 contract = "1.22"
 entry = "init.ts"
 description = "Shows Brave Search API credits left (Admin API usage) above the sessions list."

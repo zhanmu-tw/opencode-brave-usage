@@ -4,6 +4,7 @@ const stringField = { type: "string" };
 const numberField = { type: "number" };
 const boolField = { type: "boolean" };
 const nullableString = { type: ["string", "null"] };
+const nullableNumber = { type: ["number", "null"] };
 
 export const BraveUsage = Rpc.define({
   id: "brave-usage",
@@ -25,6 +26,7 @@ export const BraveUsage = Rpc.define({
           freeAllowanceUsd: numberField,
           dataRefreshedAt: nullableString,
           fetchedAt: stringField,
+          retryAfterMs: nullableNumber,
           plans: {
             type: "array",
             items: {
@@ -44,7 +46,7 @@ export const BraveUsage = Rpc.define({
         required: [
           "configured", "month", "requests", "queries", "inputTokens", "outputTokens",
           "cap", "remaining", "estimatedCostUsd", "freeAllowanceUsd",
-          "dataRefreshedAt", "fetchedAt", "plans", "error",
+          "dataRefreshedAt", "fetchedAt", "retryAfterMs", "plans", "error",
         ],
         additionalProperties: false,
       },
