@@ -16,7 +16,7 @@ Or add it to `opencode.json` directly:
 {
   "plugins": [
     {
-      "package": "opencode-brave-usage",
+      "package": "opencode-brave-usage@latest",
       "options": {
         "adminKey": "bsk_admin_live_REPLACE_ME",
         "monthlyCap": 1000,
