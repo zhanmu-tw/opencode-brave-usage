@@ -1,6 +1,6 @@
 {
   "name": "opencode-brave-usage",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "OpenCode Desktop plugin that shows Brave Search API credits left (Admin API usage) above the sessions list.",
   "license": "MIT",
   "type": "module",

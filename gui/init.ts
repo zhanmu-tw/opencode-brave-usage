@@ -182,7 +182,7 @@ export default plugin.defineWindow((ctx) => {
 
   ctx.AddSlot({
     id: "brave-usage",
-    at: "sidebar.section",
+    at: "sidebar.footer",
     render: (view) => {
       const version = changed.Version();
       return view.Memo("brave-usage", `${state.loading}:${state.status?.month}:${state.status?.remaining}:${state.status?.requests}:${state.status?.dataRefreshedAt}:${state.status?.fetchedAt}:${state.status?.retryAfterMs}:${state.fetchError}:${version}`, () => {
