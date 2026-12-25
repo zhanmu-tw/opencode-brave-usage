@@ -9,3 +9,20 @@ opencode plugin add opencode-brave-usage
 ```
 
 Set `BRAVE_ADMIN_KEY` to your Brave admin key in the OpenCode server environment, then restart OpenCode.
+
+Or add it to `opencode.json` directly:
+
+```json
+{
+  "plugins": [
+    {
+      "package": "opencode-brave-usage",
+      "options": {
+        "adminKey": "bsk_admin_live_REPLACE_ME",
+        "monthlyCap": 1000,
+        "freeAllowanceUsd": 5
+      }
+    }
+  ]
+}
+```
