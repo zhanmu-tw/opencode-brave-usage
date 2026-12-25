@@ -1,0 +1,36 @@
+{
+  "name": "opencode-brave-usage",
+  "version": "0.1.0",
+  "description": "OpenCode Desktop plugin that shows Brave Search API credits left (Admin API usage) above the sessions list.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./rpc": "./src/rpc.ts",
+    "./gui-experimental": "./gui/plugin.toml"
+  },
+  "files": ["src", "gui"],
+  "keywords": ["opencode", "opencode-plugin", "brave", "brave-search-api", "usage", "credits"],
+  "author": "zhanmu-tw",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhanmu-tw/opencode-brave-usage.git"
+  },
+  "homepage": "https://github.com/zhanmu-tw/opencode-brave-usage#readme",
+  "bugs": {
+    "url": "https://github.com/zhanmu-tw/opencode-brave-usage/issues"
+  },
+  "engines": {
+    "bun": ">=1.0"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.12"
+  }
+}

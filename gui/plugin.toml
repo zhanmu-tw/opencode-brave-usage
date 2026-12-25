@@ -1,0 +1,7 @@
+id = "brave-usage"
+name = "Brave usage"
+version = "0.1.0"
+contract = "1.22"
+entry = "init.ts"
+description = "Shows Brave Search API credits left (Admin API usage) above the sessions list."
+capabilities = ["server-rpc", "network"]
