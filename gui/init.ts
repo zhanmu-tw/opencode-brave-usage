@@ -22,12 +22,13 @@ interface BraveState {
   loading: boolean;
   status: BraveStatus | null;
   fetchError: string | null;
+  fetchDetail: string | null;
 }
 
 export default plugin.defineWindow((ctx) => {
   const Server = ctx.GetService("Server");
   const changed = ctx.CreateSignal();
-  const state: BraveState = { loading: true, status: null, fetchError: null };
+  const state: BraveState = { loading: true, status: null, fetchError: null, fetchDetail: null };
 
   // Fallback for when the window's active server is not the one running the
   // server half (Desktop paired to a remote agent server). The GUI then
@@ -62,8 +63,8 @@ export default plugin.defineWindow((ctx) => {
         headers: { Authorization: `Bearer ${key}`, "api-version": "2026-12-07" },
         timeout: 15,
       });
-      if (!res.ok) throw new Error(`Brave Admin /usage ${res.status}`);
-      const json = res.json as any;
+      if (!res.ok) throw new Error(`Brave Admin /usage ${res.status}${res.text ? `: ${res.text.slice(0, 120)}` : ""}`);
+      const json = (res.json ?? (res.text ? JSON.parse(res.text) : undefined)) as any;
       if (json?.data_refreshed_at) dataRefreshedAt = json.data_refreshed_at;
       for (const [id, plan] of Object.entries<any>(json?.plans ?? {})) {
         plans.set(id, {
@@ -114,6 +115,7 @@ export default plugin.defineWindow((ctx) => {
       if (status.configured && !status.error) {
         state.status = status;
         state.fetchError = null;
+        state.fetchDetail = null;
         state.loading = false;
         changed.Fire();
         return;
@@ -123,11 +125,14 @@ export default plugin.defineWindow((ctx) => {
       try {
         state.status = await fetchDirect(directKey);
         state.fetchError = null;
-      } catch {
+        state.fetchDetail = null;
+      } catch (err) {
         state.fetchError = "Could not reach the Brave usage server plugin or Brave directly";
+        state.fetchDetail = err instanceof Error ? err.message : String(err);
       }
     } else {
       state.fetchError = "Could not reach the Brave usage server plugin";
+      state.fetchDetail = null;
     }
     state.loading = false;
     changed.Fire();
@@ -153,7 +158,7 @@ export default plugin.defineWindow((ctx) => {
     at: "sidebar.section",
     render: (view) => {
       const version = changed.Version();
-      return view.Memo("brave-usage", `${state.loading}:${state.status?.month}:${state.status?.remaining}:${state.status?.requests}:${state.status?.dataRefreshedAt}:${state.fetchError}:${version}`, () => {
+      return view.Memo("brave-usage", `${state.loading}:${state.status?.month}:${state.status?.remaining}:${state.status?.requests}:${state.status?.dataRefreshedAt}:${state.fetchError}:${state.fetchDetail}:${version}`, () => {
         if (state.loading && !state.status) {
           return ui.frame({ direction: "col", w: "full", px: 10, py: 8, gap: 4 }, [
             ui.text("Brave credits", { size: 12, weight: "semibold", color: "text-muted" }),
@@ -164,6 +169,8 @@ export default plugin.defineWindow((ctx) => {
           return ui.frame({ direction: "col", w: "full", px: 10, py: 8, gap: 4 }, [
             ui.text("Brave credits", { size: 12, weight: "semibold", color: "text-muted" }),
             ui.text(state.fetchError, { size: 12, color: "status-danger" }),
+            ...(state.fetchDetail ? [ui.text(state.fetchDetail, { size: 11, color: "status-danger" })] : []),
+            ui.text("Web clients cannot call Brave directly (CORS). Install the server half on this server.", { size: 11, color: "text-faint" }),
           ]);
         }
         const s = state.status!;
